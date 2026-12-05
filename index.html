@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Todo List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow column, like a terminal list made friendly. Numbered rows echo the command-line version. */
+:root {
+  --bg: #f4f6f4;
+  --surface: #ffffff;
+  --fg: #1b2420;
+  --muted: #62706a;
+  --line: #d9e0dc;
+  --accent: #1d7556;
+  --accent-fg: #ffffff;
+  --done: #95a39c;
+  --danger: #b03a2a;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111715;
+    --surface: #19211e;
+    --fg: #e6ede9;
+    --muted: #8f9e97;
+    --line: #2a3531;
+    --accent: #4ec29a;
+    --accent-fg: #0c1411;
+    --done: #667770;
+    --danger: #e4806d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111715;
+  --surface: #19211e;
+  --fg: #e6ede9;
+  --muted: #8f9e97;
+  --line: #2a3531;
+  --accent: #4ec29a;
+  --accent-fg: #0c1411;
+  --done: #667770;
+  --danger: #e4806d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+main { max-width: 36rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 1.75rem; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.count { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+form { display: flex; gap: 0.5rem; }
+input[type="text"] {
+  flex: 1; min-width: 0;
+  font: inherit; color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.7rem 0.85rem;
+}
+input[type="text"]::placeholder { color: var(--muted); }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.add {
+  background: var(--accent); color: var(--accent-fg);
+  border: 0; border-radius: 8px;
+  padding: 0 1.1rem; font-weight: 600;
+}
+.add:hover { filter: brightness(1.08); }
+
+.filters { display: flex; gap: 0.25rem; }
+.filters button {
+  background: transparent; color: var(--muted);
+  border: 1px solid transparent; border-radius: 6px;
+  padding: 0.3rem 0.75rem; font-size: 0.875rem; font-weight: 500;
+}
+.filters button[aria-pressed="true"] { color: var(--fg); background: var(--surface); border-color: var(--line); }
+
+ul { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+li { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0.9rem; border-top: 1px solid var(--line); min-width: 0; }
+li:first-child { border-top: 0; }
+.num { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--muted); width: 1.5rem; text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+li input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); flex: none; margin: 0; cursor: pointer; }
+.text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+li.done .text { color: var(--done); text-decoration: line-through; }
+.remove {
+  flex: none; background: transparent; border: 0; color: var(--muted);
+  font-size: 0.875rem; padding: 0.25rem 0.5rem; border-radius: 6px;
+}
+.remove:hover { color: var(--danger); }
+.empty { padding: 1.5rem 1rem; color: var(--muted); text-align: center; font-size: 0.9375rem; }
+
+footer { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; font-size: 0.8125rem; color: var(--muted); }
+.clear { background: transparent; border: 1px solid var(--line); color: var(--fg); border-radius: 6px; padding: 0.3rem 0.75rem; font-size: 0.8125rem; }
+.clear:disabled { opacity: 0.4; cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  button, input { transition: background-color 0.15s, color 0.15s, border-color 0.15s, filter 0.15s; }
+}
+</style>
+
+</head>
+<body>
+<main>
+  <header>
+    <h1>Todo List</h1>
+    <span class="count" id="count" aria-live="polite"></span>
+  </header>
+
+  <form id="add-form">
+    <input type="text" id="new-task" placeholder="Add a task, e.g. buy milk" aria-label="New task" autocomplete="off" maxlength="200">
+    <button type="submit" class="add">Add</button>
+  </form>
+
+  <div class="filters" role="group" aria-label="Filter tasks">
+    <button type="button" data-filter="all" aria-pressed="true">All</button>
+    <button type="button" data-filter="open" aria-pressed="false">Open</button>
+    <button type="button" data-filter="done" aria-pressed="false">Done</button>
+  </div>
+
+  <ul id="list"></ul>
+
+  <footer>
+    <span>Saved in this browser only. The first three tasks are examples.</span>
+    <button type="button" class="clear" id="clear-done">Clear done</button>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var KEY = 'todo-list-v1';
+  var tasks = load();
+  var filter = 'all';
+
+  var listEl = document.getElementById('list');
+  var countEl = document.getElementById('count');
+  var form = document.getElementById('add-form');
+  var input = document.getElementById('new-task');
+  var clearBtn = document.getElementById('clear-done');
+  var filterBtns = document.querySelectorAll('.filters button');
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {}
+    return [
+      { text: 'Buy milk', done: true },
+      { text: 'Write the README', done: false },
+      { text: 'Call the dentist', done: false }
+    ];
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {}
+  }
+
+  function render() {
+    var open = tasks.filter(function (t) { return !t.done; }).length;
+    countEl.textContent = open + ' open · ' + (tasks.length - open) + ' done';
+    clearBtn.disabled = tasks.length === open;
+
+    listEl.textContent = '';
+    var shown = 0;
+    tasks.forEach(function (t, i) {
+      if (filter === 'open' && t.done) return;
+      if (filter === 'done' && !t.done) return;
+      shown++;
+
+      var li = document.createElement('li');
+      if (t.done) li.className = 'done';
+
+      var num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = (i + 1) + '.';
+
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.id = 'task-' + i;
+      box.checked = t.done;
+      box.setAttribute('aria-label', 'Mark done: ' + t.text);
+      box.addEventListener('change', function () {
+        t.done = box.checked;
+        save();
+        render();
+      });
+
+      var text = document.createElement('span');
+      text.className = 'text';
+      text.textContent = t.text;
+
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'remove';
+      rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', 'Remove: ' + t.text);
+      rm.addEventListener('click', function () {
+        tasks.splice(i, 1);
+        save();
+        render();
+      });
+
+      li.append(num, box, text, rm);
+      listEl.appendChild(li);
+    });
+
+    if (shown === 0) {
+      var li2 = document.createElement('li');
+      var msg = document.createElement('div');
+      msg.className = 'empty';
+      msg.style.width = '100%';
+      msg.textContent = tasks.length === 0
+        ? 'No tasks yet. Type one above and press Add.'
+        : 'Nothing here with this filter.';
+      li2.appendChild(msg);
+      listEl.appendChild(li2);
+    }
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var value = input.value.trim();
+    if (!value) return;
+    tasks.push({ text: value, done: false });
+    input.value = '';
+    save();
+    render();
+  });
+
+  clearBtn.addEventListener('click', function () {
+    tasks = tasks.filter(function (t) { return !t.done; });
+    save();
+    render();
+  });
+
+  filterBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      filter = b.getAttribute('data-filter');
+      filterBtns.forEach(function (x) {
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
